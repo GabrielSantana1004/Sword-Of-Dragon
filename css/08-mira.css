@@ -1,0 +1,4 @@
+/* css/08-mira.css — Mira (cruz) do modo por cima do ombro. */
+#mira{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #fffd;border-radius:50%;box-shadow:0 0 4px #000a;display:none;pointer-events:none;z-index:3}
+#mira::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}
+html[data-mira="1"] #mira{display:block}

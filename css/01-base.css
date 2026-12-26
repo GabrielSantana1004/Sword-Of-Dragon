@@ -1,0 +1,6 @@
+/* css/01-base.css — Base da página, canvas e tema claro/escuro. */
+:root{color-scheme:light dark;--texto:#1d2433;--placa:#ffffffcc}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--texto:#eef1f8;--placa:#141a29cc}}
+html,body{margin:0;height:100%;overflow:hidden;background:#27324a}
+canvas{display:block;touch-action:none;transition:filter .25s}
+body>canvas{position:fixed;left:0;top:0;z-index:0}

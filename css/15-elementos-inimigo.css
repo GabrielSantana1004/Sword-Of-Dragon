@@ -1,0 +1,9 @@
+/* css/15-elementos-inimigo.css — Elemento do boneco: botão de treino e etiqueta sobre ele. */
+#bElemB{position:fixed;z-index:5;right:calc(2.7vw + env(safe-area-inset-right,0px));top:calc(3.3vh + clamp(34px,10vh,44px) + clamp(28px,8vh,34px) + 16px + env(safe-area-inset-top,0px));min-width:clamp(56px,8vw,76px);padding:3px 8px;border-radius:8px;border:2px solid #fff8;background:var(--placa);color:var(--texto);font:700 11px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;touch-action:none}
+#bElemB small{font-size:9px;font-weight:600;opacity:.7}
+#bElemB svg{width:16px;height:16px}
+#elemTag{position:fixed;z-index:5;left:0;top:0;width:160px;margin:-40px 0 0 -80px;display:none;justify-content:center;align-items:center;gap:4px;pointer-events:none;font:800 11px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+#elemTag svg{width:14px;height:14px;filter:drop-shadow(0 1px 1px #000)}
+#elemTag b.bom{color:#8ee64a}
+#elemTag b.ruim{color:#ff7b72}
+body:has(#menu.aberto) :is(#bElemB,#elemTag),body:has(#pausa.aberto) :is(#bElemB,#elemTag){visibility:hidden}

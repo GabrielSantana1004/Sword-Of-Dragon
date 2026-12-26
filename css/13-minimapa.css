@@ -1,0 +1,2 @@
+/* css/13-minimapa.css — Minimapa circular abaixo do botão de configurações (três tracinhos). */
+#minimapa{--t:min(21vw,39vh);position:fixed;left:calc(2.7vw + env(safe-area-inset-left,0px));top:calc(3.3vh + clamp(36px,10vh,52px) + 8px + env(safe-area-inset-top,0px));width:var(--t);height:var(--t);box-sizing:border-box;border:2px solid #fff8;border-radius:50%;z-index:5;pointer-events:none}

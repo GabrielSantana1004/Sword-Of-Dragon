@@ -1,0 +1,17 @@
+/* css/07-pausa.css — Tela de pausa e configurações de teclas. */
+#bPausa{position:fixed;left:calc(2.7vw + env(safe-area-inset-left,0px));top:calc(3.3vh + env(safe-area-inset-top,0px));width:clamp(36px,10vh,52px);height:clamp(36px,10vh,52px);border-radius:8px;border:2px solid #fff8;background:var(--placa);display:grid;align-content:center;justify-items:center;gap:5px;padding:0;touch-action:none}
+#bPausa i{display:block;width:55%;height:3px;border-radius:2px;background:var(--texto)}
+#pausa{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,24,.84);z-index:55;font:600 14px system-ui,sans-serif;color:#d8d0ff;-webkit-user-select:none;user-select:none}
+#pausa.aberto{display:flex}
+#pPausa{--f:#1b1833;width:min(92vw,540px);max-height:92vh;overflow:hidden;box-sizing:border-box;padding:26px 30px}
+#pPausa h2{margin:0 0 14px;color:#fff;font-size:22px;text-align:center}
+.pbtn{display:block;width:100%;margin:10px 0;padding:13px;border:3px solid #a994ff;border-radius:8px;background:#2d2858;color:#fff;font:700 17px system-ui,sans-serif;cursor:pointer}
+.pbtn.peq{display:inline-block;width:auto;padding:8px 16px;font-size:14px;margin:8px 0 0 8px}
+#cfgLista{max-height:min(52vh,340px);overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#6f5cd0 #0f0c1f}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid #2d2858}
+.crow small{opacity:.7;font-weight:500}
+.ckey{min-width:130px;padding:7px 10px;border:2px solid #6f5cd0;border-radius:6px;background:#0f0c1f;color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer;text-align:center}
+.ckey.on{background:#6f5cd0}
+.ckey.esp{background:#fff;color:#1b1833}
+.ckey.fixo{cursor:default;opacity:.6}
+#cfgRodape{display:flex;justify-content:flex-end}

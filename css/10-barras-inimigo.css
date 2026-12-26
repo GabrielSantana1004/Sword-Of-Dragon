@@ -1,0 +1,7 @@
+/* css/10-barras-inimigo.css — Barras de vida/atordoamento sobre o inimigo. */
+#barraB{position:fixed;left:0;top:0;width:72px;height:8px;margin:-8px 0 0 -36px;pointer-events:none;display:none}
+#barraAt{position:fixed;left:0;top:0;width:72px;height:6px;margin:-18px 0 0 -36px;pointer-events:none;display:none}
+#atordB{background:#9aa0a6}
+#barraAt.brilho{overflow:visible;border-color:#fff;animation:pulsoAt .5s ease-in-out infinite alternate}
+#barraAt.brilho #atordB{background:#fff}
+@keyframes pulsoAt{from{box-shadow:0 0 6px 2px #fff}to{box-shadow:0 0 16px 6px #fff}}

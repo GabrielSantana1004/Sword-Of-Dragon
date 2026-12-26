@@ -1,0 +1,58 @@
+/* css/14-menu-acabamento.css — Alinhamento e acabamento dos menus. Carregado por último. */
+
+/* com o menu ou a pausa abertos, os controles do jogo somem em vez de aparecer por trás */
+body:has(#menu.aberto) :is(#bPausa,#bTrava,#bMenu,#hud,#base,#pino,#botoes,#minimapa,#barraB,#barraAt,#vfxCamada,#mira),
+body:has(#pausa.aberto) :is(#bPausa,#bTrava,#bMenu,#hud,#base,#pino,#botoes,#minimapa,#barraB,#barraAt,#vfxCamada,#mira){visibility:hidden}
+
+/* grade comum: tudo ocupa a mesma moldura de 968 x 440 */
+#abas{left:6px;right:6px;padding-right:50px}
+.aba{flex:1;width:auto}
+#fechar{top:0;right:6px;width:44px;height:38px;z-index:6}
+.vista{justify-content:center}
+#colElem,#pInv,#pLivro,#pPers{--f:#1b1833;width:968px;height:440px;margin:0;box-sizing:border-box}
+#invTit,#persTit,#pLivro>.leg,#colElem>.leg{height:30px;margin:12px 0 0!important;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;opacity:1}
+
+/* Equipamentos: faixa do nome com o losango dentro dela */
+#cab{margin:14px 14px 0;padding-left:54px}
+#losango{left:25px;top:23px;width:28px;height:28px}
+#losango svg{width:18px;height:18px}
+#divisor{margin:10px 14px 8px}
+/* colunas da direita com o mesmo topo e a mesma base dos painéis */
+#ladoEq,#colDir{height:440px;display:flex;flex-direction:column}
+#ladoEq{width:80px;align-items:center}
+#colEq{flex:1;align-content:space-between;gap:0}
+#colDir{width:184px;gap:0}
+#ladoEq>.leg,#colDir>.leg{height:18px;margin:0 0 6px;line-height:18px}
+#runas{justify-content:center}
+#colDir>.leg.legArma{margin-top:14px}
+.slot.grande{width:184px;height:auto;flex:1}
+
+/* Elementos: dentro de um painel, como as outras abas */
+#colElem{display:flex;flex-direction:column;align-items:center;gap:10px}
+#colElem>.leg{margin-bottom:auto!important}
+#colElem>#descartar{margin:0 0 auto;width:300px;height:44px;border-width:2px;font-size:15px}
+
+/* Inventário: categorias alinhadas, sem quebrar linha à toa */
+#pInv{display:flex;flex-direction:column}
+#invGrid{flex:1;min-height:0;max-height:none;margin:4px 0 12px;padding:0 28px;justify-content:safe center}
+.invCat{gap:20px;padding:12px 0}
+.invCat h3{width:130px}
+.invItens{flex:1;grid-template-columns:repeat(auto-fill,60px);gap:9px}
+
+/* Livro de feitiços: botões das páginas na linha do título */
+#livroPags{top:12px;right:16px;height:30px;align-items:center}
+
+/* janela de descrição: mais larga e nunca maior que a moldura */
+#dica{width:304px}
+#dicaTxt{max-height:340px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#6f5cd0 #2d2858}
+
+/* Personagens: o botão fica dentro do cartão */
+.pers{gap:4px;padding:8px 8px 10px;overflow:hidden}
+.pers img{width:103px;height:150px;flex:0 1 auto;min-height:0;object-fit:contain}
+.pers>:not(img){flex:none}
+.pers small{line-height:1.35}
+
+/* nome à esquerda, nível à direita na mesma faixa */
+#cab{justify-content:space-between;gap:8px;padding-right:18px}
+#cabNv{background:none;border:0;padding:4px 6px;border-radius:6px;font:700 13px system-ui,sans-serif;color:#fff;cursor:pointer;white-space:nowrap}
+#cabNv.sel{background:#0004}

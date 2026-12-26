@@ -1,0 +1,8 @@
+/* css/11-vfx-numeros.css — Números de dano flutuantes e camada de efeitos na tela. */
+#vfxCamada{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.vfxNum{position:fixed;left:0;top:0;font:900 20px/1 system-ui,-apple-system,sans-serif;letter-spacing:.02em;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 2px 0 rgba(0,0,0,.72),0 0 10px var(--glow,#fff),0 0 18px var(--glow,#fff);will-change:transform,opacity;user-select:none}
+.vfxNum.forte{font-size:26px}
+.vfxNum.ult{font-size:32px;letter-spacing:.04em}
+.vfxNum.status{font-size:15px;font-weight:800}
+.vfxNum.parry{font-size:22px;letter-spacing:.06em;text-transform:uppercase}
+#vfxVinheta{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(circle at center,transparent 52%,var(--vinCor,rgba(255,255,255,.35)) 100%);transition:opacity .12s ease-out}

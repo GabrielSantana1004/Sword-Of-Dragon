@@ -1,0 +1,4 @@
+/* css/04-tela-girar.css — Aviso para girar o celular. */
+#girar{position:fixed;inset:0;z-index:60;background:#0f0c1f;color:#d8d0ff;display:none;align-items:center;justify-content:center;text-align:center;font:600 16px system-ui,sans-serif;padding:24px}
+@media (orientation:portrait) and (pointer:coarse){#girar{display:flex}}
+#girar button{margin-top:10px;padding:8px 16px;border-radius:8px;border:2px solid #a994ff;background:#1b1833;color:#d8d0ff;font:inherit}

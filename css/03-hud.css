@@ -1,0 +1,6 @@
+/* css/03-hud.css — HUD inferior (vida/energia/carga) e ajuda. */
+#ajuda{position:fixed;top:0;left:0;margin:12px;margin-top:calc(12px + env(safe-area-inset-top,0px));padding:8px 12px;border-radius:8px;background:var(--placa);color:var(--texto);font:14px/1.4 system-ui,sans-serif;pointer-events:none;max-width:70%}
+#hud{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(34vw,240px);display:grid;gap:3px;pointer-events:none;font:600 11px system-ui,sans-serif;color:var(--texto)}
+.barra{height:10px;border-radius:5px;background:var(--placa);overflow:hidden;border:1px solid #fff6}
+.barra i{display:block;height:100%;width:100%}
+#hpJ{background:#4fbf6b}#hpB{background:#d9554a}#cargaJ{background:#3d8bff}#energiaJ{background:#f2b632}

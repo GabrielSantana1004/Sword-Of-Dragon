@@ -1,0 +1,11 @@
+/* árvore de habilidades */
+#v6 .cx{position:absolute;left:40px;top:58px;width:900px;height:434px;box-sizing:border-box;padding:14px 20px}
+.ramo{display:grid;grid-template-columns:150px repeat(3,1fr);gap:10px;align-items:stretch;margin-bottom:9px}
+.ramo h3{margin:0;align-self:center;font-size:14px;color:#fff}
+.ramo h3 small{display:block;font-size:11px;font-weight:500;color:#bfb2ff}
+.no{min-height:58px;border:2px solid #3a3470;border-radius:8px;background:#1b1833;color:#8d86b8;font:inherit;text-align:left;padding:6px 10px}
+.no b{display:block;font-size:12px}
+.no small{font-size:10px}
+.no.proximo{border-color:#a996ff;color:#fff;cursor:pointer}
+.no.tem{background:#6c5ccf;border-color:#c9bcff;color:#fff}
+#arvZerar{position:absolute;right:20px;bottom:12px;border:0;background:none;color:#bfb2ff;font:inherit;font-size:12px;cursor:pointer}

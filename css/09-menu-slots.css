@@ -1,0 +1,18 @@
+/* css/09-menu-slots.css — Retrato, slots e botão de fechar do menu. */
+#pRetrato{--f:#4a4390;width:220px;height:440px;display:flex;align-items:center;justify-content:center}
+#retrato{width:190px;height:276px;display:block}
+.leg{font-size:11px;opacity:.75;text-align:center;margin-bottom:6px}
+#colEq{display:grid;gap:10px;align-content:center}
+#colDir{display:flex;flex-direction:column;gap:6px;width:190px}
+#runas{display:flex;gap:10px}
+.slot{width:74px;height:74px;cursor:pointer;display:grid;place-items:center}
+.slot svg{width:44px;height:44px}
+.slot.grande{width:190px;height:220px}
+.slot.grande svg{width:120px;height:120px}
+.slot.off svg{opacity:.3}
+.slot.sel{background:#fff}
+#fechar{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;width:40px;height:40px;border-radius:8px;border:2px solid #a994ff;background:#1b1833;color:#d8d0ff;font:700 16px system-ui,sans-serif;cursor:pointer}
+
+.slot.bloq{position:relative}
+.slot.bloq svg{opacity:.25}
+.slot .trv{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:20px;pointer-events:none}
