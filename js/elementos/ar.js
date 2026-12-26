@@ -16,8 +16,8 @@ for(let i=0;i<4;i++){
 function anelAr(x,y,z){
   const m=ringsAr[ringArI++%ringsAr.length]; m.position.set(x,y+0.05,z); m.userData.t=0.34; m.visible=true;
   if(typeof vfxFitaVento==='function'){
-    vfxFitaVento(x, y+0.25, z, 0.5, 2.3, -0.3, 14, 0.34, 0.14, 0, 0xffffff);
-    vfxFitaVento(x, y+0.08, z, 0.6, 2.7, -0.6, -11, 0.38, -0.1, 0.12, 0x95f5e8);
+    vfxFitaVento(x, y+0.25, z, 0.5, 2.3, -0.3, 14, 0.34, 0.14, 0, 0xffffff, false);
+    vfxFitaVento(x, y+0.08, z, 0.6, 2.7, -0.6, -11, 0.38, -0.1, 0.12, 0x95f5e8, true);
   }
 }
 function atualizarAr(dt){

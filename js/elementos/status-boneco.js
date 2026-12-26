@@ -32,9 +32,9 @@ function atualizarStatusBoneco(dt){
 
   if(burnT>0){
     burnT-=dt; burnTick-=dt;
-    // línguas de chama orgânicas + fumaça escura + brasas ondulando para cima
-    if(Math.random()<0.42) vfxChama(bp.x+(Math.random()-0.5)*0.85, 0.35+Math.random()*1.5, bp.z+(Math.random()-0.5)*0.85, (Math.random()-0.5)*0.6, 1.6+Math.random()*1.8, (Math.random()-0.5)*0.6, Math.random()<0.35?0xffe885:0xff6b14, 0.36+Math.random()*0.18, 0.34, 0.78, 1.6);
-    if(Math.random()<0.22) vfxFumaca(bp.x+(Math.random()-0.5)*0.7, 1.4+Math.random()*0.8, bp.z+(Math.random()-0.5)*0.7, (Math.random()-0.5)*0.5, 1.6+Math.random()*1.2, (Math.random()-0.5)*0.5, 0x2c201d, 0.65, 0.24, 0.92, 0.38, -1.3, 1.6);
+    // chamas 3D esculpidas + fumaça escura + brasas ondulando para cima
+    if(Math.random()<0.22 && typeof vfxChama3D==='function') vfxChama3D(bp.x+(Math.random()-0.5)*0.75, 0.15+Math.random()*0.9, bp.z+(Math.random()-0.5)*0.75, (Math.random()-0.5)*0.3, 1.1, (Math.random()-0.5)*0.3, 0.26, 0.48, 0.38, 0.95, 0.36, 1.0);
+    if(Math.random()<0.18) vfxFumaca(bp.x+(Math.random()-0.5)*0.7, 1.4+Math.random()*0.8, bp.z+(Math.random()-0.5)*0.7, (Math.random()-0.5)*0.5, 1.6+Math.random()*1.2, (Math.random()-0.5)*0.5, 0x2c201d, 0.65, 0.24, 0.92, 0.38, -1.3, 1.6);
     if(Math.random()<0.30) vfxOrbe(bp.x+(Math.random()-0.5)*0.8, 0.5+Math.random()*1.4, bp.z+(Math.random()-0.5)*0.8, (Math.random()-0.5)*0.9, 2.2+Math.random()*1.8, (Math.random()-0.5)*0.9, Math.random()<0.4?0xfff0a0:0xff741c, 0.48, 0.16, 0.02, -2.0, 1.4, 0, 3.0);
     if(burnRest>0 && (burnTick<=1e-6 || burnT<=1e-6)){
       burnTick+=burnInt; burnRest--; hpB=Math.max(0,hpB-burnDm); tFlash=0.08; info.textContent='Queimadura '+burnDm;

@@ -96,14 +96,17 @@ function atualizarFlechas(dt){
         const x=g.position.x, z=g.position.z, ch=u.ch;
         if(ch==='agua'){
           if(typeof vfxOndaAguaSolo==='function') vfxOndaAguaSolo(x,z,0.2,1.5,0.42);
-          for(let i=0;i<4;i++) vfxGota(x,0.15,z,(Math.random()-0.5)*3,2+Math.random()*2,(Math.random()-0.5)*3,0x8de2ff,0.35,0.18,16,false);
+          if(typeof vfxJatoAgua3D==='function' && Math.random()<0.55) vfxJatoAgua3D(x,z,Math.random()*6.283,0.48,1.15,0.45,0.34);
+          for(let i=0;i<3;i++) vfxGota(x,0.15,z,(Math.random()-0.5)*3,2+Math.random()*2,(Math.random()-0.5)*3,0x8de2ff,0.35,0.18,16,false);
         } else if(ch==='terra'){
           if(typeof vfxRachadura==='function' && Math.random()<0.45) vfxRachadura(x,z,0.7,1.8);
+          if(typeof vfxRochaEmergir==='function' && Math.random()<0.4) vfxRochaEmergir(x,z,0.42,0.75,0.42,0,0,Math.random()*6.283,0,0.75,false,false);
           vfxFumaca(x,0.2,z,(Math.random()-0.5)*1.4,0.8,(Math.random()-0.5)*1.4,0x9c8266,0.55,0.3,1.0,0.48,0.1,2.4);
           pTerra(x,0.2,z,(Math.random()-0.5)*3,2+Math.random()*2,(Math.random()-0.5)*3,0.45);
         } else if(ch==='fogo'){
-          vfxChama(x,0.2,z,(Math.random()-0.5)*0.6,1.8,(Math.random()-0.5)*0.6,0xff8218,0.34,0.45,0.95,1.5);
-          if(Math.random()<0.5) vfxFumaca(x,0.4,z,0,1.4,0,0x2c201d,0.55,0.24,0.85,0.38,-1.2,1.8);
+          if(typeof vfxChama3D==='function' && Math.random()<0.7) vfxChama3D(x,0.0,z,0,0.8,0,0.32,0.55,0.35,1.05,0.34,1.0);
+          else vfxChama(x,0.2,z,(Math.random()-0.5)*0.6,1.8,(Math.random()-0.5)*0.6,0xff8218,0.34,0.45,0.95,1.5);
+          if(Math.random()<0.45) vfxFumaca(x,0.4,z,0,1.4,0,0x2c201d,0.55,0.24,0.85,0.38,-1.2,1.8);
         } else if(ch==='lava'){
           if(typeof vfxPocaLava==='function') vfxPocaLava(x,z,0.55,1.4);
           pLava(x,0.2,z,(Math.random()-0.5)*3,2+Math.random()*2,(Math.random()-0.5)*3,0.42);
@@ -114,7 +117,8 @@ function atualizarFlechas(dt){
           vfxOndaSolo(x,z,0xa8ccff,0.15,1.3,0.24);
           if(Math.random()<0.45) relampago(x,3.5+Math.random()*2,z,x,0.08,z,0.8,0.14);
         } else if(ch==='ar'){
-          vfxOndaSolo(x,z,0xd4fff8,0.2,1.6,0.28);
+          if(typeof vfxFitaVento==='function' && Math.random()<0.65) vfxFitaVento(x,0.25,z,0.3,1.4,0.7,14,0.26,0.15,0,0xffffff,false);
+          else vfxOndaSolo(x,z,0xd4fff8,0.2,1.6,0.28);
         } else {
           vfxOndaSolo(x,z,u.cor,0.15,1.2,0.28);
         }

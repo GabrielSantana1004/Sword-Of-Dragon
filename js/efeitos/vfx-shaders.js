@@ -771,7 +771,206 @@ function criarMatRochaLava(){
   });
 }
 
-// Shader para parede/onda circular de água (Tsunami radial da Ult / Reforçado)
+// ==================== GEOMETRIAS PROCEDURAIS 3D ====================
+
+// Utilitário determinístico leve para deformação procedural de malhas
+function _hash3D(x, y, z, seed){
+  const h = Math.sin(x*127.1 + y*311.7 + z*74.7 + (seed||0)*19.19) * 43758.5453;
+  return h - Math.floor(h);
+}
+
+// 1) Rochas fraturadas 3D com planos angulares reais (pivô na base y = 0)
+function criarGeoRochaFraturada(seed, tipo){
+  const base = new THREE.IcosahedronGeometry(0.52, 1);
+  const pos = base.attributes.position;
+  for(let i=0; i<pos.count; i++){
+    const ox = pos.getX(i), oy = pos.getY(i), oz = pos.getZ(i);
+    const l = Math.hypot(ox, oy, oz) || 1;
+    const nx = ox/l, ny = oy/l, nz = oz/l;
+    // Mesmo deslocamento para vértices na mesma posição (sem rasgos antes de facetar)
+    const n1 = _hash3D(Math.round(nx*100), Math.round(ny*100), Math.round(nz*100), seed);
+    const n2 = Math.sin(nx*4.2 + seed) * Math.cos(nz*3.7 - seed*0.6) * 0.14;
+    let r = 0.80 + n1*0.36 + n2;
+    let px = nx*r, py = ny*r, pz = nz*r;
+    if(tipo === 'laje'){
+      // Laje/espinho tectônico inclinado e pontiagudo
+      px *= 0.88; pz *= 0.62;
+      if(ny > 0.1){ py *= 1.48; const taper = Math.max(0.28, 1.0 - ny*0.58); px *= taper; pz *= taper; }
+      else { py *= 0.55; }
+    } else if(tipo === 'bloco'){
+      // Rocha pesada e larga (aspecto de pedregulho quebrado)
+      px *= 1.18; pz *= 1.05;
+      if(ny > 0.35) py = 0.32 + (py - 0.32)*0.45;
+      if(ny < -0.2) py *= 0.45;
+    } else {
+      // Estilha/monólito facetado em crista
+      px *= 0.78; pz *= 0.78;
+      if(ny > 0.0){ py *= 1.65; const t = Math.max(0.18, 1.0 - ny*0.72); px *= t; pz *= t; }
+      else { py *= 0.5; }
+    }
+    pos.setXYZ(i, px, py, pz);
+  }
+  const g = base.toNonIndexed();
+  g.computeVertexNormals();
+  g.computeBoundingBox();
+  const minY = g.boundingBox.min.y;
+  g.translate(0, -minY - 0.04, 0); // pivô assentado na base
+  base.dispose();
+  return g;
+}
+
+const GEO_ROCHAS_3D = [
+  criarGeoRochaFraturada(1.7, 'laje'),
+  criarGeoRochaFraturada(5.3, 'bloco'),
+  criarGeoRochaFraturada(9.1, 'monolito')
+];
+
+// 2) Onda circular quebrando em crista 3D (perfil parabólico com lábio curvado para fora!)
+function criarGeoOndaCurva(segAng, segProf){
+  const NA = segAng || 36, NP = segProf || 8;
+  // Perfil transversal (raio relativo, altura relativa)
+  const prof = [
+    [0.72, 0.00], // base interna submersa
+    [0.86, 0.22], // rampa frontal côncava
+    [0.98, 0.52], // face da onda subindo
+    [1.10, 0.80], // início da curvatura da crista
+    [1.24, 0.96], // lábio externo avançando (efeito tsunami real!)
+    [1.28, 0.88], // ponta da crista de espuma
+    [1.10, 0.62], // costa da onda
+    [0.92, 0.28], // cauda externa
+    [0.76, 0.00]  // retorno à base
+  ];
+  const nP = prof.length;
+  const pos = [], uv = [], idx = [];
+  for(let i=0; i<=NA; i++){
+    const u = i/NA;
+    const a = u * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    for(let j=0; j<nP; j++){
+      const v = j/(nP-1);
+      const r = prof[j][0], y = prof[j][1];
+      pos.push(ca*r, y, sa*r);
+      uv.push(u, v);
+    }
+  }
+  for(let i=0; i<NA; i++){
+    for(let j=0; j<nP-1; j++){
+      const a = i*nP + j;
+      const b = (i+1)*nP + j;
+      idx.push(a, b, a+1, b, b+1, a+1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const GEO_ONDA_CURVA = criarGeoOndaCurva(36);
+
+// 3) Língua de chama 3D esculpida (pivô na base y = 0, leve torção orgânica)
+function criarGeoChama3D(){
+  const pts = [
+    new THREE.Vector2(0.02, 0.00),
+    new THREE.Vector2(0.32, 0.14),
+    new THREE.Vector2(0.46, 0.36),
+    new THREE.Vector2(0.42, 0.68),
+    new THREE.Vector2(0.32, 1.05),
+    new THREE.Vector2(0.20, 1.42),
+    new THREE.Vector2(0.09, 1.76),
+    new THREE.Vector2(0.01, 2.05)
+  ];
+  const g = new THREE.LatheGeometry(pts, 10);
+  // Pequena assimetria vertical para evitar aspecto geométrico simétrico
+  const pos = g.attributes.position;
+  for(let i=0; i<pos.count; i++){
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const h = y / 2.05;
+    const sw = Math.sin(h * 5.0) * 0.08 * h;
+    pos.setXYZ(i, x + sw, y, z + Math.cos(h * 4.2) * 0.06 * h);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+const GEO_CHAMA_3D = criarGeoChama3D();
+
+// 4) Funil de tornado / maelstrom 3D esculpido (base estreita -> coroa aberta)
+function criarGeoFunilVento(){
+  const pts = [
+    new THREE.Vector2(0.36, 0.00),
+    new THREE.Vector2(0.30, 0.38),
+    new THREE.Vector2(0.38, 0.90),
+    new THREE.Vector2(0.56, 1.55),
+    new THREE.Vector2(0.84, 2.30),
+    new THREE.Vector2(1.18, 3.05),
+    new THREE.Vector2(1.48, 3.65)
+  ];
+  const g = new THREE.LatheGeometry(pts, 24);
+  g.computeVertexNormals();
+  return g;
+}
+const GEO_FUNIL_3D = criarGeoFunilVento();
+
+// 5) Jato/corrente curva de água 3D (tubo afilado no topo e alargado na base, encurvado via shader!)
+function criarGeoJato3D(){
+  const g = new THREE.CylinderGeometry(0.10, 0.24, 1.0, 10, 10, true);
+  g.translate(0, 0.5, 0); // pivô na base
+  return g;
+}
+const GEO_JATO_3D = criarGeoJato3D();
+
+// 6) Fita aerodinâmica 3D helicoidal/afilada com UVs (para correntes de ar & espirais de água)
+function criarGeoFitaAerodinamica(raio, larg, voltas, segs){
+  const N = segs || 28;
+  const rBase = raio || 1.0, w = larg || 0.26, angTot = (voltas || 0.78) * Math.PI * 2;
+  const pos = [], uv = [], idx = [];
+  for(let i=0; i<=N; i++){
+    const u = i/N;
+    const taper = Math.pow(Math.sin(u * Math.PI), 0.65);
+    const a = u * angTot;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const pitch = (u - 0.5) * 0.42; // sobe suavemente em hélice
+    const hw = w * 0.5 * taper;
+    // Inclinação radial sutil para visibilidade de cima E de lado!
+    pos.push(ca*(rBase - hw*0.62), pitch - hw*0.72, sa*(rBase - hw*0.62));
+    pos.push(ca*(rBase + hw*0.62), pitch + hw*0.72, sa*(rBase + hw*0.62));
+    uv.push(u, 0);
+    uv.push(u, 1);
+    if(i < N){
+      const k = i*2;
+      idx.push(k, k+1, k+2, k+1, k+3, k+2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const GEO_FITA_3D = criarGeoFitaAerodinamica(1.0, 0.30, 0.72, 28);
+const GEO_FITA_ESPIRAL = criarGeoFitaAerodinamica(1.0, 0.22, 1.35, 36);
+
+// 7) Domo hemisférico 3D para ondas de pressão, erupção térmica e respingos volumétricos
+const GEO_DOMO_3D = new THREE.SphereGeometry(1.0, 22, 11, 0, Math.PI*2, 0, Math.PI*0.52);
+
+// 8) Nuvem/puff de fumaça 3D volumétrica (esfera de baixo polígono com relevo)
+const GEO_FUMACA_3D = (function(){
+  const g = new THREE.IcosahedronGeometry(0.55, 1);
+  const pos = g.attributes.position;
+  for(let i=0; i<pos.count; i++){
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const d = 0.85 + _hash3D(Math.round(x*100), Math.round(y*100), Math.round(z*100), 3.7)*0.32;
+    pos.setXYZ(i, x*d, y*d*0.86, z*d);
+  }
+  g.computeVertexNormals();
+  return g;
+})();
+
+// ==================== SHADERS 3D VOLUMÉTRICOS ====================
+
+// Shader para parede/onda curva de água 3D (Tsunami com crista espumante, cáusticas e Fresnel)
 function criarMatOndaAgua(){
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -781,16 +980,24 @@ function criarMatOndaAgua(){
     },
     vertexShader: `
       uniform float uTime;
+      uniform float uProg;
       varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
       void main(){
         vUv = uv;
         vec3 p = position;
-        float h = uv.y;
         float a = uv.x * 6.28318;
-        float crista = sin(a*7.0 - uTime*9.0)*0.08 + sin(a*13.0 + uTime*6.0)*0.04;
-        p.y += crista * h * 1.4;
-        p.xz *= 1.0 + h*h*0.28 + sin(a*5.0 - uTime*7.0)*0.04;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        float crest = sin(uv.y * 3.14159);
+        float ripple = sin(a*6.0 - uTime*7.5)*0.08 + sin(a*11.0 + uTime*5.2)*0.045;
+        p.y += ripple * crest * (1.1 + uProg*0.35);
+        p.xz *= 1.0 + ripple * 0.45 * crest;
+        // Lábio tomba levemente para frente ao longo da onda
+        p.xz *= 1.0 + smoothstep(0.35, 0.72, uv.y) * uProg * 0.22;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: GLSL_NOISE + `
@@ -798,23 +1005,550 @@ function criarMatOndaAgua(){
       uniform float uProg;
       uniform float uOpacity;
       varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
       void main(){
         float u = vUv.x, v = vUv.y;
-        float n = fbm(vec2(u*14.0, v*5.0 - uTime*3.8));
-        float espuma = smoothstep(0.68, 0.94, v + (n-0.5)*0.24) + smoothstep(0.62, 0.88, n) * 0.35;
-        vec3 prof = vec3(0.05, 0.30, 0.72);
-        vec3 agua = vec3(0.18, 0.74, 0.98);
-        vec3 col = mix(prof, agua, smoothstep(0.0, 0.75, v));
-        col = mix(col, vec3(0.95, 1.0, 1.0), clamp(espuma, 0.0, 1.0));
-        float fade = smoothstep(0.0, 0.14, v) * (1.0 - smoothstep(0.84, 1.0, v + (n-0.5)*0.12));
-        float a = fade * (0.58 + espuma*0.42) * uOpacity * (1.0 - smoothstep(0.60, 1.0, uProg));
-        if(a < 0.01) discard;
+        float ndv = abs(dot(normalize(vNormalW), normalize(vViewDir)));
+        float fres = pow(1.0 - ndv, 2.2);
+        // Perfil da crista (pico no meio da curva uv.y ~ 0.55..0.68)
+        float crista = 1.0 - smoothstep(0.0, 0.24, abs(v - 0.58));
+        float n = fbm(vec2(u*14.0 + uTime*0.35, v*6.0 - uTime*3.6));
+        float caust = fbm(vec2(u*20.0 - uTime*1.8, v*8.0 - uTime*4.4));
+        float espuma = clamp(crista*(0.65 + n*0.72) + smoothstep(0.64, 0.90, caust)*0.55 + fres*0.38, 0.0, 1.0);
+        vec3 prof = vec3(0.03, 0.20, 0.54);
+        vec3 turq = vec3(0.11, 0.64, 0.94);
+        vec3 ceu  = vec3(0.62, 0.92, 1.00);
+        vec3 col = mix(prof, turq, smoothstep(0.1, 0.7, crista + n*0.35));
+        col = mix(col, ceu, fres * 0.65 + smoothstep(0.58, 0.85, caust)*0.25);
+        col = mix(col, vec3(0.96, 1.00, 1.00), smoothstep(0.56, 0.92, espuma));
+        float baseFade = smoothstep(0.0, 0.08, v) * (1.0 - smoothstep(0.92, 1.0, v));
+        float dissolve = 1.0 - smoothstep(0.55, 1.0, uProg + (0.5 - n)*0.22);
+        float a = baseFade * (0.48 + crista*0.34 + fres*0.26 + espuma*0.28) * uOpacity * dissolve;
+        if(a < 0.015) discard;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+    fog: false
+  });
+}
+
+// Shader para Jato / Corrente de Água 3D em arco parabólico pressurizado
+function criarMatJatoAgua3D(){
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uProg: { value: 0 },
+      uOpacity: { value: 0 },
+      uCurva: { value: 0.4 }
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform float uCurva;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main(){
+        vUv = uv;
+        vec3 p = position;
+        float h = uv.y;
+        // Encurvamento em arco natural + pulso de pressão viajando para o topo
+        float pulso = 1.0 + sin(h*12.0 - uTime*18.0)*0.16 * (0.3 + h);
+        p.xz *= pulso * (1.0 + h*h*0.42);
+        p.z += h*h * uCurva;
+        p.y = h * (1.28 - 0.34*h);
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: GLSL_NOISE + `
+      uniform float uTime;
+      uniform float uProg;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main(){
+        float ndv = abs(dot(normalize(vNormalW), normalize(vViewDir)));
+        float fres = pow(1.0 - ndv, 2.0);
+        float n = fbm(vec2(vUv.x*6.0 + vUv.y*1.4, vUv.y*5.0 - uTime*7.5));
+        float espuma = smoothstep(0.54, 0.84, n + vUv.y*0.32) + fres*0.32;
+        vec3 azul = mix(vec3(0.05, 0.30, 0.72), vec3(0.18, 0.76, 1.0), smoothstep(0.15, 0.85, n + (1.0-vUv.y)*0.2));
+        vec3 col = mix(azul, vec3(0.95, 1.0, 1.0), clamp(espuma, 0.0, 1.0));
+        float mask = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.76, 1.0, vUv.y + (0.4 - n)*0.2));
+        float eros = 1.0 - smoothstep(0.45, 1.0, uProg + (1.0 - vUv.y)*0.28);
+        float a = mask * (0.58 + espuma*0.36 + fres*0.22) * uOpacity * eros;
+        if(a < 0.015) discard;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+    fog: false
+  });
+}
+
+// Shader para Rochas Fraturadas 3D com estratos, sombreamento natural e trinca sísmica opcional
+function criarMatRochaTerra(variante){
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 1.0 },
+      uSismico: { value: 0.0 },
+      uVar: { value: variante || 0.0 }
+    },
+    vertexShader: `
+      varying vec3 vLocal;
+      varying vec3 vNormW;
+      void main(){
+        vLocal = position;
+        vNormW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: GLSL_NOISE + `
+      uniform float uTime;
+      uniform float uOpacity;
+      uniform float uSismico;
+      uniform float uVar;
+      varying vec3 vLocal;
+      varying vec3 vNormW;
+      void main(){
+        vec3 N = normalize(vNormW);
+        vec3 Lsol = normalize(vec3(0.52, 0.86, 0.42));
+        float ndl = max(0.0, dot(N, Lsol));
+        float hemi = N.y * 0.5 + 0.5;
+        // Estratos minerais horizontais + granulação orgânica
+        float estr = fbm(vec2(vLocal.x*3.4 + uVar, vLocal.y*6.2 + vLocal.z*2.1));
+        float grao = vnoise(vLocal.xz * 14.0 + vLocal.y * 9.0);
+        vec3 baseEsc = mix(vec3(0.24, 0.16, 0.10), vec3(0.32, 0.22, 0.14), uVar*0.4);
+        vec3 rochaMid = mix(vec3(0.49, 0.35, 0.22), vec3(0.58, 0.42, 0.26), estr);
+        vec3 cristaLuz = vec3(0.76, 0.60, 0.40);
+        // Poça de poeira na base + topo iluminado pelo sol
+        float h = clamp(vLocal.y * 1.15, 0.0, 1.0);
+        vec3 albedo = mix(baseEsc, rochaMid, smoothstep(0.05, 0.65, h));
+        albedo = mix(albedo, cristaLuz, smoothstep(0.62, 0.96, N.y) * 0.55 + (grao - 0.5)*0.12);
+        vec3 col = albedo * (0.38 + ndl*0.72 + hemi*0.22);
+        // Veio âmbar sutil quando é impacto sísmico Nível 3 (energia telúrica, sem neon!)
+        if(uSismico > 0.01){
+          float fiss = 1.0 - smoothstep(0.015, 0.09, abs(estr - 0.50));
+          float pul = 0.72 + 0.28*sin(uTime*8.0 + vLocal.y*4.0);
+          col = mix(col, vec3(0.95, 0.66, 0.28) * pul, fiss * uSismico * (1.0 - h*0.65));
+        }
+        gl_FragColor = vec4(col, uOpacity);
+      }
+    `,
+    transparent: true,
+    fog: false
+  });
+}
+
+// Shader para Fogo 3D Volumétrico (combustão real: núcleo branco -> âmbar -> carmesim -> fuligem!)
+function criarMatChama3D(){
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uProg: { value: 0 },
+      uOpacity: { value: 0 },
+      uIntens: { value: 1.0 }
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform float uProg;
+      uniform float uIntens;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      varying float vH;
+      void main(){
+        vUv = uv;
+        vec3 p = position;
+        float h = clamp(p.y / 2.05, 0.0, 1.0);
+        vH = h;
+        // Turbulência térmica real + chicoteamento da ponta da chama
+        float turb = sin(h*7.0 - uTime*13.0 + p.x*4.0) * 0.14 * h * uIntens;
+        float turbZ = cos(h*6.0 - uTime*11.0 + p.z*4.5) * 0.12 * h * uIntens;
+        float breathe = 1.0 + sin(uTime*16.0 - h*8.0)*0.11*(0.3+h);
+        p.xz *= breathe;
+        p.x += turb;
+        p.z += turbZ;
+        // Expansão térmica na base e alongamento na subida
+        p.y *= 0.92 + sin(uProg*3.14159)*0.32;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: GLSL_NOISE + `
+      uniform float uTime;
+      uniform float uProg;
+      uniform float uOpacity;
+      uniform float uIntens;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      varying float vH;
+      void main(){
+        float ndv = abs(dot(normalize(vNormalW), normalize(vViewDir)));
+        float warp = fbm(vec2(vUv.x*5.0, vH*3.2 - uTime*4.8));
+        float turb = fbm(vec2(vUv.x*9.0 + warp*1.3, vH*5.2 - uTime*7.2));
+        // Erosão rasga a parte superior em línguas orgânicas de fogo
+        float forma = (1.0 - vH*0.86) + turb*0.72 + ndv*0.24 - uProg*0.72;
+        float mask = smoothstep(0.22, 0.56, forma);
+        if(mask < 0.02) discard;
+        // Rampa de temperatura de corpo negro (centro/base quente -> ponta/borda fria + fumaça)
+        float temp = clamp((1.0 - vH*0.78)*0.65 + ndv*0.42 + turb*0.38 - uProg*0.42 + (uIntens-1.0)*0.12, 0.0, 1.0);
+        vec3 fuligem = vec3(0.11, 0.05, 0.04);
+        vec3 carmesim = vec3(0.84, 0.14, 0.02);
+        vec3 laranja  = vec3(1.00, 0.46, 0.06);
+        vec3 amarelo  = vec3(1.00, 0.88, 0.42);
+        vec3 branco   = vec3(1.00, 0.98, 0.84);
+        vec3 col = mix(fuligem, carmesim, smoothstep(0.08, 0.30, temp));
+        col = mix(col, laranja, smoothstep(0.28, 0.56, temp));
+        col = mix(col, amarelo, smoothstep(0.55, 0.80, temp));
+        col = mix(col, branco, smoothstep(0.80, 0.96, temp));
+        float baseSoft = smoothstep(0.0, 0.09, vH);
+        float a = mask * baseSoft * (0.78 + 0.22*ndv) * uOpacity;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.97));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+    fog: false
+  });
+}
+
+// Shader para Fumaça 3D Volumétrica (sombreada + luz quente vinda de baixo opcional!)
+function criarMatFumaca3D(){
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uProg: { value: 0 },
+      uOpacity: { value: 0 },
+      uCor: { value: new THREE.Color(0x2d2320) },
+      uCorLuz: { value: new THREE.Color(0xff6b22) },
+      uQuente: { value: 0.0 }
+    },
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      varying vec3 vLocal;
+      void main(){
+        vLocal = position;
+        float w = sin(position.x*5.0 + uTime*2.8) * cos(position.z*4.5 - uTime*2.2) * 0.08;
+        vec3 p = position * (1.0 + w);
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: GLSL_NOISE + `
+      uniform float uTime;
+      uniform float uProg;
+      uniform float uOpacity;
+      uniform vec3 uCor;
+      uniform vec3 uCorLuz;
+      uniform float uQuente;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      varying vec3 vLocal;
+      void main(){
+        vec3 N = normalize(vNormalW);
+        float ndv = abs(dot(N, normalize(vViewDir)));
+        float n = fbm(vLocal.xz*3.8 + vec2(uTime*0.35, vLocal.y*2.6 - uTime*0.4));
+        float soft = smoothstep(0.08, 0.72, ndv) * smoothstep(0.18 + uProg*0.58, 0.65 + uProg*0.35, n + 0.38);
+        if(soft < 0.02) discard;
+        // Topo recebe luz ambiente fria; base recebe brilho quente do fogo se uQuente > 0!
+        float topo = N.y * 0.5 + 0.5;
+        vec3 col = uCor * (0.65 + topo*0.55);
+        float embaixo = smoothstep(0.35, -0.65, N.y) * (1.0 - uProg*0.85);
+        col = mix(col, uCorLuz, embaixo * uQuente * (0.55 + n*0.45));
+        gl_FragColor = vec4(col, clamp(soft * uOpacity, 0.0, 0.85));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    fog: false
+  });
+}
+
+// Shader para Fitas Aerodinâmicas / Correntes de Vento 3D (visível mesmo sendo translúcido!)
+function criarMatVento3D(){
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uProg: { value: 0 },
+      uOpacity: { value: 0 },
+      uCor: { value: new THREE.Color(0xb8fff4) }
+    },
+    vertexShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main(){
+        vUv = uv;
+        vec3 p = position;
+        float ond = sin(uv.x*10.0 - uTime*14.0) * 0.05;
+        p.y += ond;
+        p.xz *= 1.0 + ond*0.5;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: GLSL_NOISE + `
+      uniform float uTime;
+      uniform float uProg;
+      uniform float uOpacity;
+      uniform vec3 uCor;
+      varying vec2 vUv;
+      void main(){
+        float u = vUv.x, v = vUv.y;
+        // Pontas afiladas + movimento contínuo de corrente de ar
+        float ends = smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.76, 1.0, u));
+        float f1 = 1.0 - smoothstep(0.0, 0.16, abs(v - 0.72 + sin(u*9.0 - uTime*12.0)*0.08));
+        float f2 = (1.0 - smoothstep(0.0, 0.12, abs(v - 0.36 + cos(u*11.0 - uTime*14.0)*0.07))) * 0.82;
+        float n = vnoise(vec2(u*14.0 - uTime*10.0, v*4.0));
+        float veu = smoothstep(0.05, 0.5, v) * (1.0 - smoothstep(0.5, 0.95, v)) * 0.24;
+        float eros = 1.0 - smoothstep(0.35, 1.0, uProg + (1.0-u)*0.32 - n*0.18);
+        vec3 col = mix(uCor * 0.82, vec3(0.96, 1.0, 1.0), clamp(f1*0.85 + f2*0.45, 0.0, 1.0));
+        float a = (f1*0.92 + f2*0.72 + veu) * ends * eros * uOpacity;
+        if(a < 0.012) discard;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.92));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    fog: false
+  });
+}
+
+// Shader para Funil / Vórtice 3D (Ar tornado, Água maelstrom, Fogo ciclone!)
+function criarMatFunil3D(){
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uProg: { value: 0 },
+      uOpacity: { value: 0 },
+      uModo: { value: 4 } // 1=agua, 3=fogo, 4=ar
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform int uModo;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main(){
+        vUv = uv;
+        vec3 p = position;
+        float h = uv.y;
+        // Oscilação orgânica do eixo do funil (efeito vórtice vivo!)
+        float bal = (0.08 + h*0.26);
+        p.x += sin(h*3.6 - uTime*5.4) * bal;
+        p.z += cos(h*3.2 - uTime*4.8) * bal;
+        float respir = 1.0 + sin(h*10.0 - uTime*12.0) * (uModo==3?0.10:0.06);
+        p.xz *= respir;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: GLSL_NOISE + `
+      uniform float uTime;
+      uniform float uProg;
+      uniform float uOpacity;
+      uniform int uModo;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main(){
+        float u = vUv.x, v = vUv.y;
+        float ndv = abs(dot(normalize(vNormalW), normalize(vViewDir)));
+        float fres = pow(1.0 - ndv, 1.7);
+        float edgeV = smoothstep(0.0, 0.14, v) * (1.0 - smoothstep(0.76, 1.0, v));
+        float dissolve = 1.0 - smoothstep(0.55, 1.0, uProg);
+        vec3 col = vec3(1.0);
+        float a = 0.0;
+        if(uModo == 4){
+          // Tornado de Ar: fitas helicoidais duplas + borda Fresnel refrativa!
+          float h1 = abs(fract(u*2.0 + v*2.6 - uTime*2.8) - 0.5);
+          float h2 = abs(fract(u*3.0 + v*1.8 - uTime*3.6 + 0.33) - 0.5);
+          float s1 = 1.0 - smoothstep(0.015, 0.09, h1);
+          float s2 = (1.0 - smoothstep(0.015, 0.075, h2)) * 0.7;
+          float n = vnoise(vec2(u*10.0 + v*4.0, v*6.0 - uTime*5.0));
+          col = mix(vec3(0.52, 0.93, 0.88), vec3(0.97, 1.0, 1.0), clamp(s1*0.8 + fres*0.6, 0.0, 1.0));
+          a = clamp(s1*0.85 + s2*0.65 + fres*0.36 + n*0.08, 0.0, 1.0) * edgeV;
+        } else if(uModo == 1){
+          // Redemoinho / Maelstrom de Água
+          float n = fbm(vec2(u*6.0 + v*2.5 - uTime*2.2, v*5.0 - uTime*4.2));
+          float espuma = smoothstep(0.56, 0.84, n + fres*0.42);
+          col = mix(vec3(0.04, 0.24, 0.62), vec3(0.18, 0.72, 0.98), smoothstep(0.15, 0.82, n + fres*0.25));
+          col = mix(col, vec3(0.95, 1.0, 1.0), espuma);
+          a = clamp(0.38 + espuma*0.45 + fres*0.32, 0.0, 0.92) * edgeV;
+        } else {
+          // Ciclone de Fogo turbulento com núcleo branco-amarelo e topo esfumaçado
+          float n = fbm(vec2(u*7.0 + v*2.2 - uTime*2.8, v*4.2 - uTime*6.2));
+          float temp = clamp(n*0.85 + (1.0-v)*0.42 + fres*0.22 - uProg*0.35, 0.0, 1.0);
+          col = mix(vec3(0.14, 0.05, 0.04), vec3(0.88, 0.16, 0.02), smoothstep(0.12, 0.38, temp));
+          col = mix(col, vec3(1.0, 0.50, 0.07), smoothstep(0.36, 0.68, temp));
+          col = mix(col, vec3(1.0, 0.95, 0.68), smoothstep(0.70, 0.96, temp));
+          a = smoothstep(0.24, 0.58, n + (1.0-v)*0.28 + fres*0.25) * edgeV * 0.94;
+        }
+        a *= uOpacity * dissolve;
+        if(a < 0.015) discard;
         gl_FragColor = vec4(col, clamp(a, 0.0, 0.95));
       }
     `,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+    fog: false
+  });
+}
+
+// Shader para Domo 3D de Expansão (impacto / pressão / combustão / respingo volumétrico)
+function criarMatDomo3D(){
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uProg: { value: 0 },
+      uOpacity: { value: 0 },
+      uModo: { value: 1 } // 1=agua, 2=terra(poeira), 3=fogo, 4=ar, 5=gelo, 6=lava, 7=raio
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform int uModo;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main(){
+        vUv = uv;
+        vec3 p = position;
+        float n = sin(p.x*6.0 + uTime*8.0)*cos(p.z*6.0 - uTime*7.0);
+        if(uModo == 3 || uModo == 6){
+          p *= 1.0 + n*0.08;
+        } else if(uModo == 1){
+          p *= 1.0 + n*0.055;
+        }
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: GLSL_NOISE + `
+      uniform float uTime;
+      uniform float uProg;
+      uniform float uOpacity;
+      uniform int uModo;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main(){
+        float ndv = abs(dot(normalize(vNormalW), normalize(vViewDir)));
+        float fres = pow(1.0 - ndv, 2.2);
+        float n = fbm(vec2(vUv.x*8.0, vUv.y*5.0 - uTime*4.2));
+        float baseRing = 1.0 - smoothstep(0.0, 0.30, abs(vUv.y - 0.14));
+        vec3 col = vec3(1.0);
+        float a = 0.0;
+        if(uModo == 1){
+          // Domo líquido com cáusticas e espuma na base
+          col = mix(vec3(0.07, 0.38, 0.82), vec3(0.28, 0.82, 1.0), fres*0.8 + n*0.3);
+          col = mix(col, vec3(0.95, 1.0, 1.0), clamp(baseRing*0.7 + fres*0.45 + smoothstep(0.65,0.9,n)*0.3, 0.0, 1.0));
+          a = clamp(fres*0.82 + baseRing*0.42 + smoothstep(0.62,0.88,n)*0.22, 0.0, 0.92);
+        } else if(uModo == 3){
+          // Expansão térmica / bola de combustão com erosão de chamas e fuligem
+          float temp = clamp((1.0-uProg)*0.8 + n*0.55 - (1.0-ndv)*0.28, 0.0, 1.0);
+          col = mix(vec3(0.14, 0.05, 0.04), vec3(0.90, 0.16, 0.02), smoothstep(0.10, 0.38, temp));
+          col = mix(col, vec3(1.0, 0.50, 0.06), smoothstep(0.36, 0.68, temp));
+          col = mix(col, vec3(1.0, 0.95, 0.70), smoothstep(0.70, 0.96, temp));
+          float eros = smoothstep(0.22 + uProg*0.55, 0.58 + uProg*0.40, n + fres*0.35 + baseRing*0.2);
+          a = eros * 0.92;
+        } else if(uModo == 4){
+          // Onda de choque atmosférica: centro transparente, aro Fresnel nítido!
+          float ond = sin(vUv.y*22.0 - uTime*18.0)*0.5 + 0.5;
+          col = mix(vec3(0.62, 0.96, 0.92), vec3(1.0, 1.0, 1.0), fres*0.85 + baseRing*0.4);
+          a = clamp(pow(fres, 1.35)*0.95 + baseRing*0.35 + ond*fres*0.2, 0.0, 0.88);
+        } else if(uModo == 5){
+          col = mix(vec3(0.24, 0.68, 0.96), vec3(0.95, 1.0, 1.0), fres*0.9);
+          a = clamp(fres*0.85 + baseRing*0.35, 0.0, 0.88);
+        } else if(uModo == 6){
+          float fiss = smoothstep(0.32, 0.65, n);
+          col = mix(vec3(0.16, 0.06, 0.04), vec3(1.0, 0.38, 0.05), fiss);
+          col = mix(col, vec3(1.0, 0.88, 0.35), smoothstep(0.65, 0.92, n));
+          a = smoothstep(0.18 + uProg*0.5, 0.56 + uProg*0.35, n + fres*0.3) * 0.92;
+        } else if(uModo == 7){
+          float tq = floor(uTime*30.0);
+          float arc = smoothstep(0.66, 0.86, vnoise(vec2(vUv.x*16.0, vUv.y*8.0 + tq)));
+          col = mix(vec3(0.20, 0.50, 1.0), vec3(0.96, 0.99, 1.0), arc + fres*0.5);
+          a = clamp(fres*0.85 + arc*0.65, 0.0, 0.92);
+        } else {
+          // Terra: onda de poeira pesada
+          col = mix(vec3(0.38, 0.27, 0.16), vec3(0.76, 0.60, 0.40), n);
+          a = smoothstep(0.22 + uProg*0.5, 0.62 + uProg*0.35, n + baseRing*0.4) * 0.72;
+        }
+        a *= uOpacity * (1.0 - smoothstep(0.55, 1.0, uProg));
+        if(a < 0.015) discard;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.95));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+    fog: false
+  });
+}
+
+// Shader para anel de queimadura / fissura térmica expansiva no solo (Fogo)
+function criarMatAnelTermico(){
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uProg: { value: 0 },
+      uOpacity: { value: 0 }
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: GLSL_NOISE + `
+      uniform float uTime;
+      uniform float uProg;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main(){
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        if(r > 1.0) discard;
+        float n = fbm(p*3.8 + vec2(0.0, -uTime*0.8));
+        float ring = 1.0 - smoothstep(0.04, 0.24, abs(r - (0.35 + uProg*0.52) + (n-0.5)*0.12));
+        float ash = smoothstep(0.95, 0.25, r) * smoothstep(0.25, 0.72, n);
+        float heat = clamp(ring * (1.0 - uProg*0.55), 0.0, 1.0);
+        vec3 carvao = vec3(0.11, 0.07, 0.06);
+        vec3 brasa = vec3(0.95, 0.24, 0.03);
+        vec3 ouro  = vec3(1.00, 0.84, 0.36);
+        vec3 col = mix(carvao, brasa, smoothstep(0.1, 0.55, heat));
+        col = mix(col, ouro, smoothstep(0.58, 0.94, heat));
+        float a = clamp(ash*0.52 + ring*0.92, 0.0, 0.94) * uOpacity * (1.0 - smoothstep(0.62, 1.0, uProg));
+        if(a < 0.015) discard;
+        gl_FragColor = vec4(col, a);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
     blending: THREE.NormalBlending,
     fog: false
   });
@@ -834,6 +1568,22 @@ for(const ch of ['nenhum','agua','terra','fogo','ar','gelo','lava','raio']){
 const MAT_CRISTAL_GELO = criarMatCristalGelo();
 const MAT_ROCHA_LAVA = criarMatRochaLava();
 const MAT_ONDA_AGUA = criarMatOndaAgua();
+const MAT_JATO_AGUA = criarMatJatoAgua3D();
+const MAT_ROCHA_TERRA = [
+  criarMatRochaTerra(0.0),
+  criarMatRochaTerra(1.1),
+  criarMatRochaTerra(2.3)
+];
+const MAT_CHAMA_3D = criarMatChama3D();
+const MAT_FUMACA_3D = criarMatFumaca3D();
+const MAT_VENTO_3D = criarMatVento3D();
+const MAT_FUNIL_3D = criarMatFunil3D();
+const MAT_DOMO_3D = criarMatDomo3D();
+const MAT_ANEL_TERMICO = criarMatAnelTermico();
+
+// Lista de materiais clonados por pools 3D (recebem uTime compartilhado 1x por quadro!)
+const _vfxMatsTempo = [];
+function _registrarMatTempo(m){ _vfxMatsTempo.push(m); return m; }
 
 // Atualiza uTime nos shaders compartilhados uma vez por quadro
 let _vfxShaderT = 0;
@@ -848,4 +1598,13 @@ function atualizarShadersVfx(dt){
   MAT_CRISTAL_GELO.uniforms.uTime.value = _vfxShaderT;
   MAT_ROCHA_LAVA.uniforms.uTime.value = _vfxShaderT;
   MAT_ONDA_AGUA.uniforms.uTime.value = _vfxShaderT;
+  MAT_JATO_AGUA.uniforms.uTime.value = _vfxShaderT;
+  MAT_CHAMA_3D.uniforms.uTime.value = _vfxShaderT;
+  MAT_FUMACA_3D.uniforms.uTime.value = _vfxShaderT;
+  MAT_VENTO_3D.uniforms.uTime.value = _vfxShaderT;
+  MAT_FUNIL_3D.uniforms.uTime.value = _vfxShaderT;
+  MAT_DOMO_3D.uniforms.uTime.value = _vfxShaderT;
+  MAT_ANEL_TERMICO.uniforms.uTime.value = _vfxShaderT;
+  for(let i=0; i<MAT_ROCHA_TERRA.length; i++) MAT_ROCHA_TERRA[i].uniforms.uTime.value = _vfxShaderT;
+  for(let i=0; i<_vfxMatsTempo.length; i++) _vfxMatsTempo[i].uniforms.uTime.value = _vfxShaderT;
 }

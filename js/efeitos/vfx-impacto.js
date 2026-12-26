@@ -100,30 +100,32 @@ function vfxAoAcertar(dm, dx, dz, dist){
   const ult = tipoAtq===4;
   const esc = ult ? 2.5 : (forte ? 1.85 : (tipoAtq===2 ? 1.4 : 1.15));
 
-  // Cada elemento reage ao impacto com comportamento PRÓPRIO:
+  // Cada elemento reage ao impacto com comportamento 3D PRÓPRIO (sem flare neon genérico!):
   if(ch === 'agua'){
     if(typeof vfxOndaAguaSolo==='function') vfxOndaAguaSolo(bp.x, bp.z, 0.5, ult?4.6:(forte?3.2:2.2), ult?0.62:0.46);
-    vfxStarburst(hx, hy, hz, pal, esc*0.68, 0.18);
+    if(typeof vfxDomo3D==='function') vfxDomo3D(bp.x, bp.z, 'agua', 0.35, ult?2.8:(forte?2.0:1.35), 0.72, 0.34, 0.78);
     pulsoLuzImpacto(hx, hy, hz, pal.luz, ult?5.0:(forte?3.6:2.4), 11, 0.22);
   }
   else if(ch === 'terra'){
-    // Impacto físico pesado e seco: rachadura no chão + rochas + poeira densa, SEM flare neon!
+    // Impacto físico pesado e seco: rachadura no chão + rochas + poeira 3D densa, SEM flare neon!
     if(typeof vfxRachadura==='function') vfxRachadura(bp.x, bp.z, ult?3.2:(forte?2.1:1.3), 2.4);
-    pulsoLuzImpacto(hx, hy, hz, pal.luz, ult?2.4:(forte?1.6:0.9), 8, 0.16);
+    if(typeof vfxFumaca3D==='function') vfxFumaca3D(bp.x, 0.3, bp.z, 0, 0.75, 0, 0x9c8266, 0.45, ult?2.2:(forte?1.6:1.15), 0.68, 0.58, 0.0);
+    pulsoLuzImpacto(hx, hy, hz, pal.luz, ult?2.0:(forte?1.3:0.7), 8, 0.14);
   }
   else if(ch === 'fogo'){
-    // Combustão: flash quente curto + chama + fumaça
-    vfxStarburst(hx, hy, hz, pal, esc*0.72, 0.18);
-    vfxOndaSolo(bp.x, bp.z, 0xff5512, 0.4, ult?3.8:(forte?2.4:1.6), 0.26);
+    // Combustão 3D real: domo térmico + chama esculpida + fumaça escura iluminada por baixo
+    if(typeof vfxDomo3D==='function') vfxDomo3D(bp.x, bp.z, 'fogo', 0.35, ult?2.8:(forte?1.9:1.3), 0.88, 0.32, 0.88);
+    if(typeof vfxChama3D==='function') vfxChama3D(hx, 0.2, hz, 0, 1.0, 0, 0.45, ult?1.1:0.78, 0.55, ult?2.2:1.45, 0.42, forte||ult?1.2:0.95);
+    if(typeof vfxAnelTermico==='function' && (forte || ult)) vfxAnelTermico(bp.x, bp.z, 0.4, ult?3.4:2.2, 1.15);
     pulsoLuzImpacto(hx, hy, hz, pal.luz, ult?6.5:(forte?4.6:3.2), 14, 0.26);
   }
   else if(ch === 'ar'){
-    // Pressão e velocidade: fitas de vento cruzadas + anel translúcido fino
+    // Pressão e velocidade: fitas aerodinâmicas 3D cruzadas + domo de choque Fresnel translúcido
     if(typeof vfxFitaVento==='function'){
-      vfxFitaVento(hx, hy, hz, 0.35, ult?3.4:(forte?2.3:1.7), 0.2, 16, 0.28, 0.45, -0.3, 0xffffff);
-      vfxFitaVento(hx, hy, hz, 0.35, ult?3.0:(forte?2.0:1.4), -0.1, -14, 0.26, -0.45, 0.3, 0x9ff5e8);
+      vfxFitaVento(hx, hy, hz, 0.35, ult?3.4:(forte?2.3:1.7), 0.2, 16, 0.28, 0.45, -0.3, 0xffffff, false);
+      vfxFitaVento(hx, hy, hz, 0.35, ult?3.0:(forte?2.0:1.4), -0.1, -14, 0.26, -0.45, 0.3, 0x9ff5e8, true);
     }
-    vfxOndaSolo(bp.x, bp.z, 0xd4fff8, 0.5, ult?4.4:(forte?3.0:2.0), 0.28);
+    if(typeof vfxDomo3D==='function') vfxDomo3D(bp.x, bp.z, 'ar', 0.35, ult?3.0:(forte?2.1:1.45), 0.78, 0.30, 0.80);
     pulsoLuzImpacto(hx, hy, hz, pal.luz, 2.2, 10, 0.16);
   }
   else if(ch === 'gelo'){

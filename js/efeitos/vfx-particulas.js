@@ -123,10 +123,11 @@ function vfxCristal(x,y,z,vx,vy,vz,cor,vida,tam,grav){
   m.material.opacity=0.95;
 }
 
-// 7) Estilhas 3D com volume e rotação — rochas angulares (Terra/Lava) e prismas (Gelo)
+// 7) Estilhas 3D com volume e rotação — rochas fraturadas angulares (Terra/Lava) e prismas (Gelo)
 const poolEstilhas = []; let iEst = 0;
-const geoEstRocha = new THREE.DodecahedronGeometry(0.11, 0);
+const geoEstRocha = (typeof GEO_ROCHAS_3D!=='undefined' && GEO_ROCHAS_3D[1]) ? GEO_ROCHAS_3D[1] : new THREE.DodecahedronGeometry(0.11, 0);
 const geoEstGelo  = new THREE.ConeGeometry(0.085, 0.30, 5);
+const _estRochaEsc = (typeof GEO_ROCHAS_3D!=='undefined' && GEO_ROCHAS_3D[1]) ? 0.24 : 1.0;
 for(let i=0;i<56;i++){
   const m = new THREE.Mesh(geoEstRocha, new THREE.MeshLambertMaterial({
     color:0xffffff, emissive:0x000000, transparent:true, opacity:1
@@ -146,7 +147,8 @@ function vfxEstilha(x,y,z,vx,vy,vz,cor,emissivo,vida,esc,grav,quicar,forma){
   if(f==='gelo'){
     m.scale.set(u.esc*(0.65+Math.random()*0.45), u.esc*(0.9+Math.random()*0.8), u.esc*(0.65+Math.random()*0.45));
   } else {
-    m.scale.set(u.esc*(0.7+Math.random()*0.7), u.esc*(0.6+Math.random()*0.65), u.esc*(0.6+Math.random()*0.7));
+    const s = u.esc * _estRochaEsc;
+    m.scale.set(s*(0.7+Math.random()*0.7), s*(0.6+Math.random()*0.65), s*(0.6+Math.random()*0.7));
   }
 }
 
@@ -192,26 +194,35 @@ function vfxRajada(x,y,z,pal,qtd,forca,dirX,dirZ){
     }
   }
   else if(forma === 'chama'){
-    // FOGO: línguas de chama orgânicas + fumaça escura de combustão + brasas em espiral!
-    const nC = Math.max(5, Math.round(n*0.5));
-    for(let i=0;i<nC;i++){
-      const a = Math.random()*6.283, sp = f*(0.15+Math.random()*0.45);
-      const cor = i%3===0 ? 0xfff0a0 : (i%3===1 ? 0xff7b1c : 0xdc2808);
-      vfxChama(x+(Math.random()-0.5)*0.5, y+(Math.random()-0.5)*0.3, z+(Math.random()-0.5)*0.5,
-        Math.cos(a)*sp+(temDir?dirX*1.8:0), 1.8+Math.random()*f*0.55, Math.sin(a)*sp+(temDir?dirZ*1.8:0),
-        cor, 0.34+Math.random()*0.26, 0.45+Math.random()*0.32, 0.95+Math.random()*0.45, 1.8);
+    // FOGO: chamas 3D volumétricas + fumaça 3D escura de combustão + brasas em espiral!
+    const nC3 = Math.max(2, Math.min(5, Math.round(n*0.20)));
+    if(typeof vfxChama3D==='function'){
+      for(let i=0;i<nC3;i++){
+        const a = Math.random()*6.283, sp = f*(0.12+Math.random()*0.28);
+        vfxChama3D(x+(Math.random()-0.5)*0.45, Math.max(0.05, y-0.3), z+(Math.random()-0.5)*0.45,
+          Math.cos(a)*sp+(temDir?dirX*1.2:0), 0.9+Math.random()*1.1, Math.sin(a)*sp+(temDir?dirZ*1.2:0),
+          0.32+Math.random()*0.18, 0.58+Math.random()*0.28, 0.42, 1.1+Math.random()*0.55, 0.38+Math.random()*0.18, 1.0);
+      }
+    } else {
+      const nC = Math.max(4, Math.round(n*0.4));
+      for(let i=0;i<nC;i++){
+        const a = Math.random()*6.283, sp = f*(0.15+Math.random()*0.45);
+        vfxChama(x+(Math.random()-0.5)*0.5, y+(Math.random()-0.5)*0.3, z+(Math.random()-0.5)*0.5,
+          Math.cos(a)*sp+(temDir?dirX*1.8:0), 1.8+Math.random()*f*0.55, Math.sin(a)*sp+(temDir?dirZ*1.8:0),
+          i%3===0?0xfff0a0:(i%3===1?0xff7b1c:0xdc2808), 0.34+Math.random()*0.26, 0.45+Math.random()*0.32, 0.95+Math.random()*0.45, 1.8);
+      }
     }
-    const nF = Math.max(3, Math.round(n*0.28));
+    const nF = Math.max(2, Math.round(n*0.22));
     for(let i=0;i<nF;i++){
-      const a = Math.random()*6.283, sp = 0.8+Math.random()*2.2;
+      const a = Math.random()*6.283, sp = 0.8+Math.random()*2.0;
       vfxFumaca(x+(Math.random()-0.5)*0.4, y+0.25, z+(Math.random()-0.5)*0.4,
         Math.cos(a)*sp, 1.8+Math.random()*2.0, Math.sin(a)*sp, 0x2c201e, 0.65+Math.random()*0.38, 0.32, 1.35, 0.52, -1.6, 1.6);
     }
-    const nB = Math.max(4, Math.round(n*0.42));
+    const nB = Math.max(4, Math.round(n*0.38));
     for(let i=0;i<nB;i++){
       const a = Math.random()*6.283, sp = f*(0.28+Math.random()*0.55);
       vfxOrbe(x,y,z, Math.cos(a)*sp, 2.0+Math.random()*3.8, Math.sin(a)*sp,
-        i%2===0?0xffe47a:0xff6a1a, 0.45+Math.random()*0.35, 0.22+Math.random()*0.14, 0.02, -2.8, 1.4, 0, 3.2);
+        i%2===0?0xffe47a:0xff6a1a, 0.45+Math.random()*0.35, 0.20+Math.random()*0.12, 0.02, -2.8, 1.4, 0, 3.2);
     }
   }
   else if(forma === 'vento'){
@@ -319,7 +330,11 @@ function atualizarAuraArma(dt){
     vfxRisco(ox,oy,oz, (Math.random()-0.5)*5,(Math.random()-0.5)*4,(Math.random()-0.5)*5, Math.random()<0.45?0xffffff:pal.primaria, 0.12, 0.65, 0.55, 0, 1);
     if(carregando || Math.random()<0.30) relampago(ox,oy,oz, ox+(Math.random()-0.5)*0.95, oy+(Math.random()-0.5)*0.95, oz+(Math.random()-0.5)*0.95);
   } else if(ch==='fogo'){
-    vfxChama(ox,oy,oz, (Math.random()-0.5)*0.5, 1.3+Math.random()*1.4, (Math.random()-0.5)*0.5, Math.random()<0.4?0xffe885:0xff6a14, 0.32, carregando?0.34:0.20, carregando?0.52:0.32, 1.8);
+    if(typeof vfxChama3D==='function' && Math.random()<0.65){
+      vfxChama3D(ox,oy-0.12,oz, (Math.random()-0.5)*0.3, 0.6+Math.random()*0.6, (Math.random()-0.5)*0.3, carregando?0.24:0.15, carregando?0.38:0.24, 0.25, carregando?0.68:0.44, 0.28, carregando?1.2:0.95);
+    } else {
+      vfxOrbe(ox,oy,oz, (Math.random()-0.5)*0.5, 1.3+Math.random()*1.4, (Math.random()-0.5)*0.5, Math.random()<0.4?0xffe885:0xff6a14, 0.28, carregando?0.18:0.12, 0.02, -2.0, 1.8, 0, 2.5);
+    }
     if(Math.random()<0.25) vfxFumaca(ox,oy+0.12,oz, (Math.random()-0.5)*0.3, 1.2, (Math.random()-0.5)*0.3, 0x302420, 0.48, 0.14, 0.42, 0.28, -1.2, 2);
   } else if(ch==='lava'){
     if(Math.random()<0.55) vfxGota(ox,oy,oz, (Math.random()-0.5)*0.9, 0.3+Math.random()*0.6, (Math.random()-0.5)*0.9, Math.random()<0.4?0xffe066:0xff4410, 0.36, carregando?0.20:0.13, 16, true);

@@ -24,8 +24,14 @@ vfxOndaSolo=_ajustar(vfxOndaSolo,(a,k)=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); a[3]=(
 _spawnDecal=_ajustar(_spawnDecal,(a,k)=>{ a[1]=_px(a[1]); a[2]=_pz(a[2]); a[4]*=k; a[5]*=k; });
 vfxTsunami=_ajustar(vfxTsunami,(a,k)=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); a[2]=(a[2]||0.8)*k; a[3]=(a[3]||5.2)*k; });
 vfxFitaVento=_ajustar(vfxFitaVento,(a,k)=>{ a[0]=_px(a[0]); a[2]=_pz(a[2]); a[3]=(a[3]||0.8)*k; a[4]=(a[4]||2.8)*k; });
-vfxRochaEmergir=_ajustar(vfxRochaEmergir,a=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); });
-vfxCristalEmergir=_ajustar(vfxCristalEmergir,a=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); });
+vfxRochaEmergir=_ajustar(vfxRochaEmergir,(a,k)=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); const s=Math.max(0.55,k); a[2]*=s; a[3]*=Math.max(0.62,k); a[4]*=s; });
+vfxCristalEmergir=_ajustar(vfxCristalEmergir,(a,k)=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); a[2]*=Math.max(0.6,k); });
+if(typeof vfxJatoAgua3D==='function') vfxJatoAgua3D=_ajustar(vfxJatoAgua3D,(a,k)=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); a[3]=(a[3]||0.9)*Math.max(0.62,k); a[4]=(a[4]||2.6)*Math.max(0.68,k); a[5]=(a[5]||0.45)*k; });
+if(typeof vfxChama3D==='function') vfxChama3D=_ajustar(vfxChama3D,(a,k)=>{ a[0]=_px(a[0]); a[2]=_pz(a[2]); a[3]*=k; a[5]*=k; const s=Math.max(0.62,k); a[6]*=s; a[7]*=s; a[8]*=s; a[9]*=Math.max(0.68,k); });
+if(typeof vfxFumaca3D==='function') vfxFumaca3D=_ajustar(vfxFumaca3D,(a,k)=>{ a[0]=_px(a[0]); a[2]=_pz(a[2]); a[3]*=k; a[5]*=k; const s=Math.max(0.65,k); a[7]*=s; a[8]*=s; });
+if(typeof vfxFunil3D==='function') vfxFunil3D=_ajustar(vfxFunil3D,(a,k)=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); a[3]=(a[3]||0.6)*k; a[4]=(a[4]||1.45)*k; a[5]=(a[5]||1.15)*Math.max(0.68,k); });
+if(typeof vfxDomo3D==='function') vfxDomo3D=_ajustar(vfxDomo3D,(a,k)=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); a[3]=(a[3]||0.45)*k; a[4]=(a[4]||3.2)*k; });
+if(typeof vfxAnelTermico==='function') vfxAnelTermico=_ajustar(vfxAnelTermico,(a,k)=>{ a[0]=_px(a[0]); a[1]=_pz(a[1]); a[2]=(a[2]||0.6)*k; a[3]=(a[3]||3.4)*k; });
 relampago=_ajustar(relampago,a=>{ a[0]=_px(a[0]); a[2]=_pz(a[2]); a[3]=_px(a[3]); a[5]=_pz(a[5]); });
 vfxStarburst=_ajustar(vfxStarburst,(a,k)=>{ a[4]=(a[4]||1)*Math.max(0.65,k); });
 // ondas agendadas (magias de nível 2 e 3) guardam o tamanho de quando foram criadas
